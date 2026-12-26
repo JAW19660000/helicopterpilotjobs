@@ -14,7 +14,7 @@
     if (code === 0) return "☀️";
     if (code === 1 || code === 2) return "⛅";
     if (code === 3) return "☁️";
-    if (code === 45 || code === 48) return "🌫️";
+    if (code === 45 || code === 48) return "☁️";
     if ([51,53,55,56,57,80,81,82].indexOf(code) !== -1) return "🌦️";
     if ([61,63,65,66,67].indexOf(code) !== -1) return "🌧️";
     if ([71,73,75,77,85,86].indexOf(code) !== -1) return "❄️";
@@ -110,15 +110,17 @@
   }
 
   // 1) Show the last forecast instantly if we have one (today's date must still match).
+  function todayStr(){ var n = new Date(); return n.getFullYear() + "-" + ("0"+(n.getMonth()+1)).slice(-2) + "-" + ("0"+n.getDate()).slice(-2); }
   var c = load(KEY_WX);
-  if (c && c.v && c.v.daily && c.v.daily.time && c.v.daily.time[0]){
+  if (c && c.v && c.v.daily && c.v.daily.time && c.v.daily.time[0] === todayStr()){
     try { render(c.v.place, c.v.daily); } catch(e){}
   }
   // 2) Refresh in the background unless the cached forecast is under 30 minutes old.
-  if (!(c && Date.now() - c.t < WX_TTL)) attempt(0);
+  var fresh = c && c.v && c.v.daily && c.v.daily.time && c.v.daily.time[0] === todayStr();
+  if (!(fresh && Date.now() - c.t < WX_TTL)) attempt(0);
 
   // 3) If it still hasn't appeared (e.g. phone woke up offline), try again when the connection or tab returns.
   window.addEventListener("online", function(){ if (!shown) attempt(0); });
-  document.addEventListener("visibilitychange", function(){ if (!document.hidden && !shown) attempt(0); });
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden && (!shown || Date.now() - (load(KEY_WX)||{t:0}).t > WX_TTL)) attempt(0); });
   window.addEventListener("pageshow", function(e){ if (e.persisted && !shown) attempt(0); });
 })();
